@@ -1,4 +1,7 @@
-"""Package standard ZIP 2.0 runtime + editable source; no ZIP64 or dependencies."""
+"""Package standard ZIP 2.0 runtime + editable source; no ZIP64 or dependencies.
+Also packages a Vercel drag-and-drop folder: the published dist folder itself (index.html at its top level)
+with a vercel.json holding only the root vercel.json's headers/redirects/rewrites, since a dropped folder
+is published as it is, with no build step."""
 import argparse,hashlib,json,subprocess,zipfile
 from pathlib import Path
 parser=argparse.ArgumentParser();parser.add_argument('output_directory');args=parser.parse_args()
@@ -7,15 +10,25 @@ subprocess.run(['node',str(source/'scripts/verify-release.mjs'),str(dist),str(so
 def put(z,name,data):
  info=zipfile.ZipInfo(name,(2026,10,18,19,30,0));info.create_system=0;info.external_attr=0x20;info.compress_type=zipfile.ZIP_DEFLATED;z.writestr(info,data,compresslevel=9)
 checks=[]
-for kind in ['Ready-to-Play','Complete-Source']:
- path=out/f'Languini-v{version}-{kind}.zip';prefix=f'Languini-v{version}'+('-Source' if kind=='Complete-Source' else '')+'/'
+def vercel_drop_config():
+ config=json.loads((source/'vercel.json').read_text())
+ drop={'headers':config.get('headers',[])}
+ for key in ['redirects','rewrites']:
+  if config.get(key):drop[key]=config[key]
+ return json.dumps(drop,indent=2)+'\n'
+for kind in ['Ready-to-Play','Complete-Source','Vercel']:
+ path=out/f'Languini-v{version}-{kind}.zip';prefix=f'Languini-v{version}'+({'Complete-Source':'-Source','Vercel':'-Vercel'}.get(kind,''))+'/'
  with zipfile.ZipFile(path,'w',compression=zipfile.ZIP_DEFLATED,allowZip64=False) as z:
   if kind=='Ready-to-Play':
    for p in sorted(dist.rglob('*')):
     if p.is_file():put(z,prefix+p.relative_to(dist).as_posix(),p.read_bytes())
    for name in ['BUILD-INFO.json','RELEASE-NOTES.md','ANSWER-VALIDATION.md','OPENING-STORY.md','MODEL-DETAIL.md','CAFE-EVOLUTION.md','REPUTATION-STORY.md','TAKEAWAY-NUMBERS.md','ULTI-POINTS.md','CAMERA-CONTROLS.md','FOOD-PREPARATION.md','INTERACTION-CRAFT.md','PHONE-FIXES.md','PHONE-ACTIONS.md','TASK-COLOURS.md','OPENING-LAYOUT.md','NEIGHBOURHOOD.md']:
     put(z,prefix+name,(source/name).read_bytes())
-   put(z,prefix+'OPEN-ME.txt',f'LANGUINI v{version} - READY TO PLAY\n\nExtract the entire ZIP, then open index.html in this folder. Keep adjacent files and folders together. Do not open it inside a ZIP preview.\n\nFor phones, upload this folder\'s contents to your static host.\n\nThis is the complete runnable game, including distinct table arrangements, visible weather, softer adjustable ambience, cleaner panels, the design studio, visible recovery, connected service episodes, expanded takeaway practice, detailed models and refined opening. Ulti points go to the English League address in config.js (set ultiApi to \'\' for a practice copy); see ULTI-POINTS.md. Music/effects use the existing Sound setting. On an existing campaign use Help > Replay to watch the refined introduction.\n\nEditable source is supplied separately in Languini-v{version}-Complete-Source.zip.\n'.encode())
+   put(z,prefix+'OPEN-ME.txt',f'LANGUINI v{version} - READY TO PLAY\n\nExtract the entire ZIP, then open index.html in this folder. Keep adjacent files and folders together. Do not open it inside a ZIP preview.\n\nFor phones, upload this folder\'s contents to your static host. For Vercel, drag the folder from Languini-v{version}-Vercel.zip onto Vercel\'s new-project page instead (see README.md).\n\nThis is the complete runnable game, including distinct table arrangements, visible weather, softer adjustable ambience, cleaner panels, the design studio, visible recovery, connected service episodes, expanded takeaway practice, detailed models and refined opening. Ulti points go to the English League address in config.js (set ultiApi to \'\' for a practice copy); see ULTI-POINTS.md. Music/effects use the existing Sound setting. On an existing campaign use Help > Replay to watch the refined introduction.\n\nEditable source is supplied separately in Languini-v{version}-Complete-Source.zip.\n'.encode())
+  elif kind=='Vercel':
+   for p in sorted(dist.rglob('*')):
+    if p.is_file() and p.name!='vercel.json':put(z,prefix+p.relative_to(dist).as_posix(),p.read_bytes())
+   put(z,prefix+'vercel.json',vercel_drop_config().encode())
   else:
    for p in sorted(source.rglob('*')):
     rel=p.relative_to(source)

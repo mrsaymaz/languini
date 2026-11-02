@@ -1,7 +1,10 @@
 {
   "name": "languini",
-  "version": "0.58.2",
+  "version": "0.59.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",

@@ -1,16 +1,18 @@
 # Languini · by Mr. Saymaz
 
-**Version 0.58.2** · A lightweight stylised 3D restaurant game with eight stations for Grades 5–8.
+**Version 0.59.0** · A lightweight stylised 3D restaurant game with eight stations for Grades 5–8.
 
 ## Open the game
 
 Extract the **entire ZIP** into one folder, then open the **root index.html** in a desktop browser with WebGL enabled. Keep its adjacent files and folders together. Do not open source/public/index.html or run the game inside a ZIP preview.
 
-For phones, upload the ready root files to your static host, such as Netlify, and open that address in Safari or Chrome. Apart from the optional English League connection (config.js), no backend, account, microphone, external game asset service or paid assets are required. A stable hosted address is preferable for dependable browser saving; file-origin saving depends on the browser and folder.
+For phones, upload the ready root files to your static host, such as Vercel or Netlify (see **Deploy on Vercel** below), and open that address in Safari or Chrome. Apart from the optional English League connection (config.js), no backend, account, microphone, external game asset service or paid assets are required. A stable hosted address is preferable for dependable browser saving; file-origin saving depends on the browser and folder.
 
 **phone-preview.html** runs the actual game with adjustable portrait/landscape sizes. A Live Kitchen service preview joins direct demonstrations covering the restaurant stations, four-pair matching, one/two-word listening, ordinary labels, sorting, all nine dishes, four events, equipment and projects. Preview progress is isolated from normal saves.
 
 ## What this version adds
+
+**Who are you?** With the English League on, the first time a student presses Open café on a device they tap their class and name from the League's class list, so each Ulti win says who earned it. The list is short: only the classes of the grade they chose and, in a class, only the names of the team they chose (a grade with one class goes straight to the names). "Not here? Show everyone" lists every grade and team; "Not on the list? Play without a name" plays as before. The choice is remembered on the device; the "Playing as Zeynep · 5-A · Change" pill on the menu lets students sharing a tablet switch. A named student's wins go to their own class grade and League team, and the result screen says so ("+8 Ulti for Grade 5 Slytherin!"). The game now also deploys to Vercel; the English League stays on Netlify. See ULTI-POINTS.md and RELEASE-NOTES.md.
 
 Browsers no longer offer to translate the game, so "Translate to Turkish" cannot turn the English questions and answers into Turkish. See RELEASE-NOTES.md.
 
@@ -107,6 +109,18 @@ The complete regression suite includes 48 services driven only by the new contex
 
 Rendered Chromium checks cover lesson topics, persisted unit selection and selected new activities using software WebGL. Real-phone finger input, device speech, hardware performance and classroom pacing remain unverified. The game has not been published. Follow MOBILE-PLAYTEST.md on a phone and classroom computer before relying on those quality gates.
 
+## Deploy on Vercel
+
+From v0.59.0 the game is published on Vercel. The English League stays on Netlify: `config.js` keeps sending Ulti to `https://mrsaymaz.netlify.app/api/ulti`, which accepts requests from any site, so nothing changes there.
+
+**From GitHub (recommended).** On vercel.com choose **Add New… → Project**, import this GitHub repository and keep the settings `vercel.json` gives it: no framework preset, install `npm ci`, build `npm run build`, publish `dist`. Node.js 22 comes from `"engines"` in package.json (the same version netlify.toml sets). Then open **Settings → Git** and set **Production Branch** to the branch that holds this version (the branch you merged it into, or this one), so Vercel publishes this version and not an older default branch. Push to that branch to publish again.
+
+**Drag and drop.** Extract `Languini-vX-Vercel.zip` (made by `scripts/package-split-release.py`) and drag the `Languini-vX-Vercel` folder onto Vercel's new-project page. It is the published game itself (index.html at its top level) plus a vercel.json with only the hosting rules, because a dropped folder is published as it is, with no build step.
+
+**Nothing to set in Vercel.** The game has no Netlify Functions, Edge Functions, Forms or Identity, and reads no environment variables at build time, so there are no Vercel environment variables or functions to add. netlify.toml stays, so the game can still be deployed to Netlify; `tests/vercel.test.mjs` checks that vercel.json keeps the same build, header and redirect rules as the Netlify files (today neither sets any headers or redirects).
+
+**Saved progress does not move.** Browsers keep saves per web address, so the Vercel address starts with fresh storage: café progress, runes and the chosen student name saved on the Netlify address stay there and are not copied to Vercel. Students choose their name again on the new address. Ulti points are not affected: they live in the English League.
+
 ## Rebuild
 
 From source/:
@@ -119,6 +133,8 @@ npm run build
 node scripts/verify-release.mjs dist .
 python3 scripts/package-split-release.py /absolute/output
 ```
+
+The packager writes three ZIPs: Ready-to-Play, Complete-Source and Vercel (the drag-and-drop folder above).
 
 The fresh ready build is source/dist/. From source/ in the extracted complete package, `node scripts/verify-release.mjs dist .` checks a rebuilt runtime and source fingerprints. `npm run verify:content` checks the protected curriculum. Ordinary builds use the reviewed content without regenerating it.
 

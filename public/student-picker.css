@@ -1,0 +1,58 @@
+/* "Who are you?" (English League student picker) and the "Playing as" pill on setup. */
+
+/* Setup pill: shares the footer row with Design, so the setup card keeps its height. */
+#setup-form .setup-footer.has-student{display:flex;flex-wrap:nowrap;align-items:stretch;gap:8px}
+#setup-form .setup-footer.has-student #setup-design{flex:0 0 auto;width:auto;padding:8px 14px}
+#setup-form #setup-student{display:flex;flex:1 1 auto;align-items:center;gap:7px;min-width:0;min-height:44px;margin:0;padding:6px 6px 6px 12px;border:1px solid #d8d2be;border-radius:10px;background:#fffdf6;color:var(--ui-ink,#2b4e43);font:600 12px/1.2 var(--sans,system-ui,sans-serif);text-align:left;cursor:pointer}
+#setup-form #setup-student[hidden]{display:none}
+#setup-form #setup-student.is-empty{border-style:dashed;background:#f8f4e8;color:#5f7165}
+#setup-student .student-pill-text{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#setup-student .student-pill-text em{font-style:normal;color:#5f7165}
+#setup-student .student-pill-text b{font-weight:800}
+#setup-student .student-pill-icon{flex:none;font-size:14px;line-height:1}
+#setup-student small{flex:none;padding:4px 9px;border-radius:999px;background:#e6efe6;color:#2f6a52;font-weight:800;font-size:11px}
+.student-team-dot{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;background:var(--team-color,#5f7165);box-shadow:0 0 0 2px #fffdf6,0 0 0 3px color-mix(in srgb,var(--team-color,#5f7165) 60%,#1d1a14)}
+
+/* The dialog. */
+#student-modal{z-index:20}
+.student-modal{position:relative;width:min(100%,520px);text-align:left}
+#close-student{position:absolute;right:12px;top:12px}
+.student-modal .owner-help-heading{margin:0 40px 10px 0}
+.student-modal .owner-help-heading h2{font-size:26px}
+.student-modal .eyebrow{display:block;margin-bottom:6px}
+.student-picker{display:flex;flex-direction:column;gap:12px}
+.student-ask{margin:0;padding:10px 14px;border:1px solid #e1d1af;border-radius:14px 14px 14px 4px;background:#fffdf6;color:var(--ui-ink,#2b4e43);font-size:16px;font-weight:700;line-height:1.35}
+.student-note{margin:2px 0;color:#5f7165;font-size:14px;line-height:1.45}
+.student-picker button{font-family:inherit;cursor:pointer}
+.student-grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.student-grade{min-height:44px;padding:6px 4px;border:1px solid #d8cfb9;border-radius:10px;background:#f6f1e3;color:#3c614e;font-weight:800;font-size:13px}
+.student-grade[aria-pressed="true"]{background:var(--ui-enamel,#356651);border-color:var(--ui-enamel-dark,#244b3d);color:#fffdf6}
+.student-classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.student-class{min-height:64px;padding:8px;border:1px solid #c9bc9c;border-bottom-width:4px;border-radius:14px;background:linear-gradient(#fffdf6,#f2eddd);color:var(--ui-ink,#2b4e43);font-size:26px;font-weight:800;letter-spacing:.02em}
+.student-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:min(46dvh,420px);overflow-y:auto;overscroll-behavior:contain;padding:2px 2px 6px}
+.student-name{display:flex;align-items:center;gap:9px;min-height:48px;padding:6px 12px;border:1px solid #c9bc9c;border-bottom-width:3px;border-radius:12px;background:#fffdf6;color:var(--ui-ink,#2b4e43);font-size:15px;font-weight:800;line-height:1.15;text-align:left;overflow-wrap:anywhere}
+.student-name .student-team-dot{width:10px;height:26px;border-radius:5px}
+.student-class:hover,.student-name:hover{border-color:#9d8f6d;background:#fffaee}
+.student-card{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid #d5c9af;border-left:12px solid var(--team-color,#5f7165);border-radius:14px;background:#fffdf6;color:var(--ui-ink,#2b4e43)}
+.student-card b{font-size:26px;line-height:1.1}
+.student-card span{font-weight:800;color:#5f7165}
+.student-card small{font-size:14px;line-height:1.4;color:#3c4f46}
+.student-row{display:flex;flex-wrap:wrap;gap:8px}
+.student-row>button{flex:1 1 140px;min-height:48px}
+.student-back{align-self:flex-start;min-height:44px}
+.student-retry{align-self:flex-start;min-height:44px}
+.student-links{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;margin-top:2px}
+.student-link{min-height:44px;padding:6px 4px;border:0;background:none;color:#2f6a52;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:599px){
+  .student-modal{padding:20px 14px}
+  .student-modal .owner-help-heading h2{font-size:22px}
+  .student-modal .owner-portrait{width:44px;height:44px}
+  .student-ask{font-size:15px}
+  .student-names{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .student-name{font-size:14px;padding:6px 9px}
+  .student-class{font-size:22px;min-height:58px}
+  #setup-student .student-pill-text em{display:none}
+  #setup-form #setup-student.is-empty small{display:none}
+  #setup-form .setup-footer.has-student #setup-design{padding:6px 10px}
+}
+@media(max-height:620px){.student-names{max-height:40dvh}.student-modal .owner-help-heading{margin-bottom:6px}}

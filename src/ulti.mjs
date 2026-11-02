@@ -12,6 +12,25 @@ export const ULTI_ACCURACY=Object.freeze({relaxed:60,challenge:75});
 // Only used to draw pools before the League has ever answered.
 export const LEAGUE_FALLBACK=Object.freeze({capacity:100,maxStrength:2,hours:72});
 const STORE='languini-league.v1',TICKET_MS=48*3600000,OUTBOX_MS=47*3600000;
+// League v11.7.0 "Who are you?": a Student ID as the League's Roster tab writes it (e.g. "5-A:slytherin:0").
+export const validStudentId=id=>typeof id==='string'&&/^[A-Za-z0-9:_-]{1,100}$/.test(id);
+export const validClassName=c=>typeof c==='string'&&/^[5-8]-[A-Z]$/.test(c);
+// One roster entry, or null when its id, class or team is not valid. Names are kept as plain text (escaped when shown).
+export function cleanStudent(p){
+  if(!p||!validStudentId(p.id)||!validClassName(p.className)||!LEAGUE_TEAMS.includes(p.team)||typeof p.name!=='string')return null;
+  const name=p.name.replace(/\s+/g,' ').trim().slice(0,60);
+  return name?{id:p.id,name,className:p.className,team:p.team}:null;
+}
+// A roster for one grade: valid entries only, without duplicates, and the classes that have names.
+export function cleanRoster(grade,students){
+  const seen=new Set(),list=[];
+  for(const p of Array.isArray(students)?students:[]){const s=cleanStudent(p);if(s&&s.className.charAt(0)===String(grade)&&!seen.has(s.id)){seen.add(s.id);list.push(s);}}
+  return {classes:[...new Set(list.map(p=>p.className))].sort(),students:list};
+}
+// The student chosen on this device, with the grade and team the League gives their wins (their own class and team).
+export function cleanChosenStudent(s){
+  const p=cleanStudent(s);return p?{...p,grade:Number(p.className.charAt(0))}:null;
+}
 
 let serial=0;
 export function newShiftId(){return globalThis.crypto?.randomUUID?.()||`languini-${Date.now().toString(36)}-${(++serial).toString(36)}-${Math.random().toString(36).slice(2)}`;}
@@ -20,7 +39,7 @@ export function leagueApi(config){return config&&typeof config.ultiApi==='string
 // The League's start request for a shift, or null when the shift can never be claimed.
 export function startRequest(shift){
   if(shift?.eligible!==true||![5,6,7,8].includes(shift.grade)||!LEAGUE_TEAMS.includes(shift.team)||!(shift.arena in LEAGUE_ARENAS)||!(shift.difficulty in ULTI_ACCURACY))return null;
-  return {grade:shift.grade,team:shift.team,arena:LEAGUE_ARENAS[shift.arena],pace:shift.difficulty,unit:String(shift.unit||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,24)};
+  return {grade:shift.grade,team:shift.team,arena:LEAGUE_ARENAS[shift.arena],pace:shift.difficulty,unit:String(shift.unit||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,24),...(validStudentId(shift.student)?{student:shift.student}:{})};
 }
 // Whether a finished shift is claimed: a real won shift with enough first-try answers.
 export function ultiClaim(result,{preview=false}={}){
@@ -29,6 +48,22 @@ export function ultiClaim(result,{preview=false}={}){
   if(result.won!==true)return {claim:false,reason:'not-won'};
   const needed=ULTI_ACCURACY[shift.difficulty],accuracy=Number(result.accuracy)||0;
   return accuracy>=needed?{claim:true,accuracy,needed}:{claim:false,reason:'accuracy',accuracy,needed};
+}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const ULTI_REASONS=Object.freeze({'device-limit':'Today’s Ulti wins on this device are used up.','team-limit':'Your team reached today’s Ulti limit.',off:'Languini is not switched on in the League yet.','too-fast':'This shift finished too quickly to count.',expired:'This shift’s League ticket expired.'});
+// The pool the League credited: from its claim reply when present (a named student's own class grade and
+// League team), otherwise the grade and team the shift was played with.
+export function creditedPool(receipt,shift){
+  return {grade:[5,6,7,8].includes(receipt?.grade)?receipt.grade:shift?.grade,team:LEAGUE_TEAMS.includes(receipt?.team)?receipt.team:shift?.team};
+}
+// The result screen's Ulti line for a claim receipt.
+export function ultiResultHTML(u,shift,teamName=id=>id){
+  if(u.state==='sending')return '<b>Ulti</b><span>Sending your win to the English League…</span>';
+  if(u.state==='accuracy')return `<b>Ulti</b><span>Ulti needs ${u.needed}% first-try accuracy on ${shift?.difficulty==='challenge'?'Challenge':'Relaxed'}. You got ${u.accuracy}%.</span>`;
+  if(u.state==='queued')return '<b>Ulti</b><span>Saved on this device. It will be sent when you are back online.</span>';
+  if(u.state==='no-ticket')return '<b>Ulti</b><span>This shift could not reach the League when it opened.</span>';
+  if(u.state==='counted'&&u.points>0){const pool=creditedPool(u,shift);return `<b>+${u.points} Ulti</b><span>for Grade ${esc(pool.grade)} ${esc(teamName(pool.team))}!</span>`;}
+  return `<b>Ulti</b><span>${ULTI_REASONS[u.reason]||'The League could not count this shift.'}</span>`;
 }
 export function livePoints(entries,hours,now=Date.now()){
   const after=now-hours*3600000;
@@ -114,7 +149,11 @@ export function createLeague({api=LEAGUE_URL,storage=globalThis.localStorage,fet
   function discard(id){const s=state();if(s.tickets[id]){delete s.tickets[id];save(s);}}
   async function send(ticket){
     const reply=await request({action:'claim',ticket,device:device()});
-    if(reply.kind==='ok'){remember(reply.data);const d=reply.data;return {state:'counted',points:d.points||0,requested:d.requested,deviceWins:d.deviceWins,reason:d.reason||null,duplicate:!!d.duplicate};}
+    if(reply.kind==='ok'){
+      remember(reply.data);const d=reply.data;
+      // League v11.7.0: the grade and team it actually credited (a named student's own class grade and team).
+      return {state:'counted',points:d.points||0,requested:d.requested,deviceWins:d.deviceWins,reason:d.reason||null,duplicate:!!d.duplicate,...([5,6,7,8].includes(d.grade)?{grade:d.grade}:{}),...(LEAGUE_TEAMS.includes(d.team)?{team:d.team}:{})};
+    }
     if(reply.kind==='refused')return {state:'refused',reason:reply.data?.reason||'refused'};
     return {state:'retry'};
   }
@@ -141,5 +180,26 @@ export function createLeague({api=LEAGUE_URL,storage=globalThis.localStorage,fet
     return results;
   }
   const outbox=()=>state().outbox.slice();
-  return {enabled,device,refresh,snapshot,start,ticketFor,discard,claim,flush,outbox};
+  // "Who are you?": a grade's classes and active students. The last answer is kept on this device, so the
+  // list opens at once (and offline); roster() then asks the League for a fresh one.
+  function cachedRoster(grade){
+    const r=state().rosters?.[grade];if(!enabled||!r||!Array.isArray(r.students))return null;
+    return {...cleanRoster(grade,r.students),at:r.at||null,online:false};
+  }
+  async function roster(grade){
+    grade=Number(grade);if(!enabled||![5,6,7,8].includes(grade))return null;
+    const reply=await request({action:'roster',grade});
+    if(reply.kind==='ok'&&Array.isArray(reply.data.students)){
+      const fresh=cleanRoster(grade,reply.data.students),s=state();
+      s.rosters={...(s.rosters&&typeof s.rosters==='object'?s.rosters:{}),[grade]:{students:fresh.students,at:now()}};save(s);
+      return {...fresh,at:now(),online:true};
+    }
+    return cachedRoster(grade);
+  }
+  // The student chosen on this device (null when none), and whether they chose to play without a name.
+  const student=()=>enabled?cleanChosenStudent(state().student):null;
+  const studentSkipped=()=>enabled&&state().studentSkip===true;
+  function chooseStudent(p){const chosen=cleanChosenStudent(p);if(!chosen)return null;const s=state();s.student={...chosen,at:now()};s.studentSkip=false;save(s);return chosen;}
+  function skipStudent(){const s=state();delete s.student;s.studentSkip=true;save(s);}
+  return {enabled,device,refresh,snapshot,start,ticketFor,discard,claim,flush,outbox,roster,cachedRoster,student,studentSkipped,chooseStudent,skipStudent};
 }

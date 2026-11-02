@@ -11,30 +11,31 @@
   <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./style.css?v=0.58.2">
-  <link rel="stylesheet" href="./tasks.css?v=0.58.2">
-  <link rel="stylesheet" href="./stations.css?v=0.58.2">
-  <link rel="stylesheet" href="./service.css?v=0.58.2">
-  <link rel="stylesheet" href="./objects.css?v=0.58.2">
-  <link rel="stylesheet" href="./mobile.css?v=0.58.2">
-  <link rel="stylesheet" href="./polish.css?v=0.58.2">
-  <link rel="stylesheet" href="./atelier.css?v=0.58.2">
-  <link rel="stylesheet" href="./kitchen.css?v=0.58.2">
-  <link rel="stylesheet" href="./checkout.css?v=0.58.2">
-  <link rel="stylesheet" href="./activities.css?v=0.58.2">
-  <link rel="stylesheet" href="./identity.css?v=0.58.2">
-  <link rel="stylesheet" href="./motion.css?v=0.58.2">
-  <link rel="stylesheet" href="./freshness.css?v=0.58.2">
-  <link rel="stylesheet" href="./customer-reviews.css?v=0.58.2">
-  <link rel="stylesheet" href="./owner-guide.css?v=0.58.2">
-  <link rel="stylesheet" href="./branding.css?v=0.58.2">
-  <link rel="stylesheet" href="./setup-layout.css?v=0.58.2">
-  <link rel="stylesheet" href="./reputation.css?v=0.58.2">
-  <link rel="stylesheet" href="./cafe-design.css?v=0.58.2">
-  <link rel="stylesheet" href="./ui-clean.css?v=0.58.2">
-  <link rel="stylesheet" href="./phone-repair.css?v=0.58.2">
-  <link rel="stylesheet" href="./task-colours.css?v=0.58.2">
-  <link rel="stylesheet" href="./opening-layout.css?v=0.58.2">
+  <link rel="stylesheet" href="./style.css?v=0.59.0">
+  <link rel="stylesheet" href="./tasks.css?v=0.59.0">
+  <link rel="stylesheet" href="./stations.css?v=0.59.0">
+  <link rel="stylesheet" href="./service.css?v=0.59.0">
+  <link rel="stylesheet" href="./objects.css?v=0.59.0">
+  <link rel="stylesheet" href="./mobile.css?v=0.59.0">
+  <link rel="stylesheet" href="./polish.css?v=0.59.0">
+  <link rel="stylesheet" href="./atelier.css?v=0.59.0">
+  <link rel="stylesheet" href="./kitchen.css?v=0.59.0">
+  <link rel="stylesheet" href="./checkout.css?v=0.59.0">
+  <link rel="stylesheet" href="./activities.css?v=0.59.0">
+  <link rel="stylesheet" href="./identity.css?v=0.59.0">
+  <link rel="stylesheet" href="./motion.css?v=0.59.0">
+  <link rel="stylesheet" href="./freshness.css?v=0.59.0">
+  <link rel="stylesheet" href="./customer-reviews.css?v=0.59.0">
+  <link rel="stylesheet" href="./owner-guide.css?v=0.59.0">
+  <link rel="stylesheet" href="./branding.css?v=0.59.0">
+  <link rel="stylesheet" href="./setup-layout.css?v=0.59.0">
+  <link rel="stylesheet" href="./reputation.css?v=0.59.0">
+  <link rel="stylesheet" href="./cafe-design.css?v=0.59.0">
+  <link rel="stylesheet" href="./ui-clean.css?v=0.59.0">
+  <link rel="stylesheet" href="./phone-repair.css?v=0.59.0">
+  <link rel="stylesheet" href="./task-colours.css?v=0.59.0">
+  <link rel="stylesheet" href="./opening-layout.css?v=0.59.0">
+  <link rel="stylesheet" href="./student-picker.css?v=0.59.0">
 </head>
 <body translate="no" class="notranslate">
   <main id="app">
@@ -66,7 +67,7 @@
           <button id="setup-shop" type="button" class="secondary-button"><span data-icon="sparkles"></span> Shop <span class="wallet-mini" id="setup-wallet"></span></button>
           <button id="start-button" class="primary-button start-button" type="submit"><span>Open café</span><span data-icon="arrow"></span></button>
         </div>
-        <div class="setup-footer"><button id="setup-design" type="button" class="text-button">Design</button></div>
+        <div class="setup-footer"><button id="setup-student" type="button" class="student-pill is-empty" hidden aria-haspopup="dialog" aria-controls="student-modal"></button><button id="setup-design" type="button" class="text-button">Design</button></div>
       </form></div>
     </section>
 
@@ -108,12 +109,13 @@
       </div>
     </section>
     <section id="ulti-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ulti-title" hidden><div class="small-modal ulti-modal"><button type="button" id="close-ulti" class="icon-button" aria-label="Close Ulti pool">×</button><span class="eyebrow">ENGLISH LEAGUE · ULTI</span><h2 id="ulti-title"></h2><strong id="ulti-balance" class="ulti-balance">0 Ulti</strong><p id="ulti-note" class="ulti-note"></p><ul id="ulti-awards" class="ulti-awards"></ul></div></section>
+    <section id="student-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="student-title" hidden><div class="small-modal student-modal"><button type="button" id="close-student" class="icon-button quiet" aria-label="Close without choosing a name" data-icon="close"></button><span class="eyebrow">ENGLISH LEAGUE</span><div class="owner-help-heading"><div class="owner-portrait" data-owner-art><img data-owner-image src="./assets/saymaz/bust-160.webp" srcset="./assets/saymaz/bust-160.webp 160w, ./assets/saymaz/bust-320.webp 320w" sizes="56px" width="56" height="56" alt="" loading="lazy" decoding="async"></div><h2 id="student-title">Who are you?</h2></div><div id="student-body" class="student-picker" aria-live="polite"></div></div></section>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
   </main>
   <noscript><div class="loading-screen">Please enable JavaScript to open Languini.</div></noscript>
-  <script defer src="./startup.js?v=0.58.2"></script>
-  <script defer src="./config.js?v=0.58.2"></script>
-  <script defer src="./game.js?v=0.58.2"></script>
+  <script defer src="./startup.js?v=0.59.0"></script>
+  <script defer src="./config.js?v=0.59.0"></script>
+  <script defer src="./game.js?v=0.59.0"></script>
 </body>
 </html>

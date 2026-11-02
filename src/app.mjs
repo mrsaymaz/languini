@@ -1,5 +1,6 @@
 import {tableIdentity,taskIdentity,applyIdentity} from './task-identity.mjs';
-import {createLeague,leagueApi,ultiClaim,hoursLabel,ULTI_ACCURACY} from './ulti.mjs';
+import {createLeague,leagueApi,ultiClaim,hoursLabel,ultiResultHTML,ULTI_ACCURACY} from './ulti.mjs';
+import {StudentPicker,studentPillMarkup,studentPillLabel,TEAM_NAMES} from './student-picker.mjs';
 import {CRITIC_GREETING,criticSummary} from './food-critic.mjs';
 import {DesignEditor} from './design-editor.mjs';
 import {cleanDesign,cleanCafeProgress,atmosphereFor,ATMOSPHERES,DECOR_SLOTS} from './cafe-design.mjs';
@@ -31,16 +32,18 @@ const reviewCards=new ReviewCards(document.getElementById('customer-reviews'));
 const previewMode=new URLSearchParams(location.search).get('preview')==='phone';
 let storage;if(previewMode){const memory=new Map();storage={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)};document.body.classList.add('preview-embedded');}else try{storage=window.localStorage;}catch{storage={getItem:()=>null,setItem:()=>{throw Error('Storage unavailable');}};}
 const profile=loadProfile(storage),audio=new BistroAudio(profile.settings),league=createLeague({api:previewMode?'':leagueApi(window.LANGUINI_CONFIG),storage});
-let kitchenHUD,lessonPicker,takeoverStory,designEditor;let storyStartsShift=false;
+let kitchenHUD,lessonPicker,studentPicker,takeoverStory,designEditor;let storyStartsShift=false;
 const ownerGuide=new OwnerGuide({storage,getGame:()=>game,getMode:()=>profile.kitchenHelp.mode,notify:ownerToast});
 function ownerToast(text,pose){toast(text);const img=document.createElement('img');img.src=OWNER_ASSETS[pose].small;img.alt='';img.width=38;img.height=46;img.decoding='async';ownerGuide.watchImage(img);$('toast').prepend(img);$('toast').dataset.owner='true';}
 let bank=[],config,game=null,view=null,interactions=null,taskEpoch=0,toastTimer,lastFrame=0,uiClock=0,labels=[],lastFocus=null,saveWarningShown=false,previewSetting=null;
 const team=()=>TEAMS.find(t=>t.id===config.team),arena=()=>ARENAS.find(a=>a.id===config.arena),unit=()=>bank.find(g=>g.grade===config.grade)?.units.find(u=>u.id===config.unit),wallet=()=>profile.wallets[walletKey(config)]||0;
 let ultiRefreshAt=0,leagueGrade=null,leagueAt=0;const ticketRequests=new Map();
-const paceName=id=>id==='challenge'?'Challenge':'Relaxed';
+// The pool a win goes to: a named student's own class grade and League team, otherwise the chosen grade and team.
+const ultiTarget=()=>{const s=league.student();return s?{grade:s.grade,team:s.team}:{grade:config.grade,team:config.team};};
+const teamName=id=>TEAMS.find(t=>t.id===id)?.name||'';
 // Pools are fetched when the grade changes, when the dialog opens and every five minutes while setup shows.
 function syncLeague(force=false){
-  if(!league.enabled||!config||(!force&&$('setup').hidden&&$('ulti-modal').hidden))return;const grade=config.grade,now=Date.now();
+  if(!league.enabled||!config||(!force&&$('setup').hidden&&$('ulti-modal').hidden))return;const grade=ultiTarget().grade,now=Date.now();
   if(!force&&grade===leagueGrade&&now-leagueAt<300000)return;leagueGrade=grade;leagueAt=now;league.refresh(grade).then(()=>refreshUlti());
 }
 function ultiRules(snap){
@@ -49,28 +52,20 @@ function ultiRules(snap){
   const points=snap.game.points,table=Array.isArray(points?.relaxed)&&Array.isArray(points?.challenge)?` Cafe/Diner/Bistro: Relaxed ${points.relaxed.join('/')} · Challenge ${points.challenge.join('/')}.`:'';
   return `Win a shift with ${ULTI_ACCURACY.relaxed}% first-try accuracy on Relaxed or ${ULTI_ACCURACY.challenge}% on Challenge to add Ulti to your team's Battle Arena pool. Points last ${hoursLabel(snap.hours)}.${table}`;
 }
-const ULTI_REASONS={'device-limit':'Today’s Ulti wins on this device are used up.','team-limit':'Your team reached today’s Ulti limit.',off:'Languini is not switched on in the League yet.','too-fast':'This shift finished too quickly to count.',expired:'This shift’s League ticket expired.'};
-function ultiResultHTML(u,grade,teamName){
-  if(u.state==='sending')return '<b>Ulti</b><span>Sending your win to the English League…</span>';
-  if(u.state==='accuracy')return `<b>Ulti</b><span>Ulti needs ${u.needed}% first-try accuracy on ${paceName(game?.config.difficulty)}. You got ${u.accuracy}%.</span>`;
-  if(u.state==='queued')return '<b>Ulti</b><span>Saved on this device. It will be sent when you are back online.</span>';
-  if(u.state==='no-ticket')return '<b>Ulti</b><span>This shift could not reach the League when it opened.</span>';
-  if(u.state==='counted'&&u.points>0)return `<b>+${u.points} Ulti</b><span>for Grade ${grade} ${esc(teamName)}!</span>`;
-  return `<b>Ulti</b><span>${ULTI_REASONS[u.reason]||'The League could not count this shift.'}</span>`;
-}
 function refreshUlti(){
   if(!config)return;$('setup-ulti').hidden=!league.enabled;const node=$('result-ulti'),receipt=game?.result?.ulti;node.hidden=!league.enabled||!receipt;
   if(!league.enabled)return;syncLeague();
-  const snap=league.snapshot(config.grade),mine=snap.teams.find(t=>t.id===config.team),value=snap.known?String(mine.points):'–',badge=$('setup-ulti-value');
+  const target=ultiTarget(),snap=league.snapshot(target.grade),mine=snap.teams.find(t=>t.id===target.team),value=snap.known?String(mine.points):'–',badge=$('setup-ulti-value');
   if(badge&&badge.textContent!==value)badge.textContent=value;
-  const context=$('setup-ulti-context');if(context)context.textContent=`Grade ${config.grade} · ${team().name}`;
-  $('setup-ulti').setAttribute('aria-label',`Ulti: ${snap.known?mine.points+' League points':'not loaded yet'} · Grade ${config.grade} · ${team().name}`);
+  const context=$('setup-ulti-context');if(context)context.textContent=`Grade ${target.grade} · ${teamName(target.team)}`;
+  $('setup-ulti').setAttribute('aria-label',`Ulti: ${snap.known?mine.points+' League points':'not loaded yet'} · Grade ${target.grade} · ${teamName(target.team)}`);
   if(!$('ulti-modal').hidden){
-    $('ulti-title').textContent=`Grade ${config.grade} · ${team().name}`;$('ulti-balance').textContent=value+' Ulti';$('ulti-note').textContent=ultiRules(snap);
+    $('ulti-title').textContent=`Grade ${target.grade} · ${teamName(target.team)}`;$('ulti-balance').textContent=value+' Ulti';$('ulti-note').textContent=ultiRules(snap);
     const stamp=JSON.stringify([config.team,snap.known,snap.capacity,snap.teams.map(t=>t.points)]);
-    if($('ulti-awards').dataset.stamp!==stamp){$('ulti-awards').dataset.stamp=stamp;$('ulti-awards').innerHTML=snap.known?snap.teams.map(t=>{const info=TEAMS.find(x=>x.id===t.id),fill=Math.round(Math.min(1,t.points/snap.capacity)*100);return `<li class="ulti-team${t.id===config.team?' current':''}" style="--team-color:${info.color}"><b>${info.name}</b><span>${t.points} / ${snap.capacity} · x${t.strength.toFixed(2)}</span><i class="ulti-bar" aria-hidden="true"><i style="width:${fill}%"></i></i></li>`;}).join(''):'<li class="ulti-empty">The League has not answered yet.</li>';}
+    if($('ulti-awards').dataset.stamp!==stamp){$('ulti-awards').dataset.stamp=stamp;$('ulti-awards').innerHTML=snap.known?snap.teams.map(t=>{const info=TEAMS.find(x=>x.id===t.id),fill=Math.round(Math.min(1,t.points/snap.capacity)*100);return `<li class="ulti-team${t.id===target.team?' current':''}" style="--team-color:${info.color}"><b>${info.name}</b><span>${t.points} / ${snap.capacity} · x${t.strength.toFixed(2)}</span><i class="ulti-bar" aria-hidden="true"><i style="width:${fill}%"></i></i></li>`;}).join(''):'<li class="ulti-empty">The League has not answered yet.</li>';}
   }
-  if(!$('results').hidden&&receipt){const html=ultiResultHTML(receipt,game.shift.grade,TEAMS.find(t=>t.id===game.shift.team)?.name||'');if(node.innerHTML!==html)node.innerHTML=html;}
+  // The League says which grade and team it credited (a named student's own); otherwise the shift's.
+  if(!$('results').hidden&&receipt){const html=ultiResultHTML(receipt,game.shift,teamName);if(node.innerHTML!==html)node.innerHTML=html;}
 }
 function openUlti(){openModal('ulti-modal');syncLeague(true);refreshUlti();}
 // A ticket is asked for when a shift opens; without one (offline) it is asked for again after each served guest.
@@ -112,7 +107,7 @@ function renderSetup(){
   $('team-options').innerHTML=TEAMS.map(t=>`<button type="button" class="team-option" data-select="team" data-value="${t.id}" aria-pressed="${config.team===t.id}" style="--team-color:${t.color}" title="${t.name} · ${t.animal}"><span class="crest">${icon(t.animal.toLowerCase())}</span><span>${t.name}</span></button>`).join('');
   $('difficulty-options').innerHTML=[['relaxed','Relaxed','Take your time'],['challenge','Challenge','Busier café · 2× runes']].map(([id,title,desc])=>`<button type="button" class="difficulty-option" data-select="difficulty" data-value="${id}" aria-pressed="${config.difficulty===id}" title="${desc}"><b>${title}</b></button>`).join('');
   $('arena-options').innerHTML=ARENAS.map(a=>{const stars=profile.records[recordKey({...config,arena:a.id})]?.stars||0,locked=!arenaUnlocked(profile,a.id);return `<button type="button" class="arena-option" ${locked?'disabled aria-disabled="true"':''} data-select="arena" data-value="${a.id}" aria-pressed="${config.arena===a.id}" style="--arena-color:${ARENA_VISUALS[a.id].accent};--arena-surface:${ARENA_VISUALS[a.id].surface}" title="${a.label} · ${ARENA_VISUALS[a.id].description}">${icon(locked?'lock':ARENA_VISUALS[a.id].icon)}<span class="arena-stars">${Array.from({length:stars},()=>icon('star')).join('')}</span><b>${a.name}</b><small class="${locked?'arena-lock':''}">${locked?'Win '+(a.id==='banquet'?'Diner':'Café'):a.label}</small></button>`;}).join('');
-  refreshUlti();$('setup-wallet').innerHTML=icon('rune')+wallet();const f=profile.furnishings[walletKey(config)];$('equipment-note').textContent=f?.equipped?.length?'Equipment: '+f.equipped.map(id=>CATALOG.find(i=>i.id===id)?.name).join(' · '):'Choose up to two equipment items in the café shop.';$('equipment-note').hidden=!f?.equipped?.length;$('equipment-note').classList.toggle('equipped-summary',!!f?.equipped?.length);updateAudioButtons();
+  renderStudent();refreshUlti();$('setup-wallet').innerHTML=icon('rune')+wallet();const f=profile.furnishings[walletKey(config)];$('equipment-note').textContent=f?.equipped?.length?'Equipment: '+f.equipped.map(id=>CATALOG.find(i=>i.id===id)?.name).join(' · '):'Choose up to two equipment items in the café shop.';$('equipment-note').hidden=!f?.equipped?.length;$('equipment-note').classList.toggle('equipped-summary',!!f?.equipped?.length);updateAudioButtons();
 }
 function showSetup(){
   if(game?.state==='playing'){game.commitPendingReviews();processEvents();}lessonPicker?.close();designEditor?.close();
@@ -122,6 +117,12 @@ function showSetup(){
   renderSetup();view?.setMenu(true);view?.setRestaurant(sceneConfig());view?.revealVenue();persist();
 }
 function selectConfig(field,value){if(field==='arena'&&!arenaUnlocked(profile,value)){toast(arenaRequirement(value)+'.');return;}config=normalizeConfig({...config,[field]:field==='grade'?+value:value},bank);renderSetup();persist();view.setRestaurant(sceneConfig(),{reuse:true});if(field==='arena')view.revealVenue();audio.wake();audio.effect('tap');}
+// Play: the first time on this device (League on), "Who are you?" asks first. Closing it returns to the menu.
+async function play(){if(studentPicker&&!(await studentPicker.ensure()))return;requestService();}
+function renderStudent(){
+  const pill=$('setup-student');if(!pill)return;const on=league.enabled;pill.hidden=!on;pill.closest?.('.setup-footer')?.classList.toggle('has-student',on);if(!on)return;
+  const s=league.student(),html=studentPillMarkup(s);if(pill.innerHTML!==html)pill.innerHTML=html;pill.classList.toggle('is-empty',!s);pill.setAttribute('aria-label',studentPillLabel(s));
+}
 function requestService(){if(!previewMode&&!cleanReputation(profile.reputations[reputationKey(config)]).introSeen){playTakeover(true);return;}startService();}
 function playTakeover(startShift=false){if(game?.state==='playing'||view?.fallback||view?.contextLost)return;storyStartsShift=startShift;closeModal('help-modal');ownerGuide.clear();audio.cancelSpeech();audio.music(false);$('setup').hidden=true;$('results').hidden=true;$('play').hidden=true;view.liveKitchen=false;view.setRestaurant(sceneConfig());view.setMenu(false);takeoverStory.start();}
 function finishTakeover(){if(storyStartsShift){const key=reputationKey(config),state=cleanReputation(profile.reputations[key]);state.introSeen=true;profile.reputations[key]=state;persist();startService();const first=game?.tables.find(t=>t.status==='waiting');if(first&&view?.world?.tables[first.id]){view.world.tables[first.id].arrivalOrder=first.orderId;view.world.tables[first.id].arrivalElapsed=4.6;}}else showSetup();}
@@ -131,7 +132,7 @@ function startService(demoSetting=null,demoMenuMode=null,liveKitchen=true){
   if(!arenaUnlocked(profile,config.arena)){const required=arenaRequirement(config.arena);config.arena=permittedArena(profile,config.arena);renderSetup();persist();toast(required+'.');}
   if(view?.fallback||view?.contextLost){toast('Graphics need to recover before opening the café.');return;}
   if(!unit()?.tasks.length){toast('This unit could not be loaded. Please choose another unit.');return;}
-  taskEpoch++;interactions?.cancel();audio.cancelSpeech();const ups=profile.upgrades[walletKey(config)]||{};game=new BistroGame({...config},unit().tasks,{upgrades:{...ups},demoSetting:typeof demoSetting==='string'?demoSetting:null,demoMenuMode,demoDialogue:previewMode&&demoSetting==='conversation',conversationHistory:previewMode&&demoSetting==='conversation'?{}:profile.practice[practiceKey(config)]||{},learning:profile.learning[practiceKey(config)]||{},guests:profile.guests[walletKey(config)]||{},furnishings:profile.furnishings[walletKey(config)]||{},projects:profile.projects[walletKey(config)]||{},eventHistory:profile.eventHistory[walletKey(config)+':'+config.arena]||[],eventType:eventFor(config.arena,profile.eventHistory[walletKey(config)+':'+config.arena]||[],()=>0).id,demoSorting:demoSetting==='delivery',liveKitchen:typeof demoSetting!=='string'&&liveKitchen,reputation:profile.reputations[reputationKey(config)]||{},design:profile.designs[reputationKey(config)]||{},cafeProgress:profile.cafeProgress[reputationKey(config)]||{},connectedService:typeof demoSetting!=='string'});requestTicket(game.shift);if(!demoSetting&&!previewMode){profile.reputations[reputationKey(config)]=game.reputation;persist();}
+  taskEpoch++;interactions?.cancel();audio.cancelSpeech();const ups=profile.upgrades[walletKey(config)]||{};game=new BistroGame({...config,student:league.student()?.id||''},unit().tasks,{upgrades:{...ups},demoSetting:typeof demoSetting==='string'?demoSetting:null,demoMenuMode,demoDialogue:previewMode&&demoSetting==='conversation',conversationHistory:previewMode&&demoSetting==='conversation'?{}:profile.practice[practiceKey(config)]||{},learning:profile.learning[practiceKey(config)]||{},guests:profile.guests[walletKey(config)]||{},furnishings:profile.furnishings[walletKey(config)]||{},projects:profile.projects[walletKey(config)]||{},eventHistory:profile.eventHistory[walletKey(config)+':'+config.arena]||[],eventType:eventFor(config.arena,profile.eventHistory[walletKey(config)+':'+config.arena]||[],()=>0).id,demoSorting:demoSetting==='delivery',liveKitchen:typeof demoSetting!=='string'&&liveKitchen,reputation:profile.reputations[reputationKey(config)]||{},design:profile.designs[reputationKey(config)]||{},cafeProgress:profile.cafeProgress[reputationKey(config)]||{},connectedService:typeof demoSetting!=='string'});requestTicket(game.shift);if(!demoSetting&&!previewMode){profile.reputations[reputationKey(config)]=game.reputation;persist();}
   $('setup').hidden=true;$('results').hidden=true;$('pause-modal').hidden=true;$('play').hidden=false;$('task-card').hidden=true;$('play').classList.remove('task-open');
   document.documentElement.style.setProperty('--team',team().color);$('play-team').innerHTML=icon(team().animal.toLowerCase());$('play-arena').textContent=arena().name;$('play-unit').textContent=unit().title;$('play-unit').title=`Grade ${config.grade} · ${unit().title} · ${config.difficulty==='challenge'?'Challenge':'Relaxed'}`;
   if(game.kitchen)game.kitchen.help=cleanKitchenHelp(profile.kitchenHelp);kitchenHUD?.hide();syncDisplaySettings();
@@ -281,15 +282,16 @@ function wireUI(){
   document.querySelectorAll('[data-ambience-volume]').forEach(n=>n.addEventListener('input',()=>{profile.settings.ambience=Number(n.value);audio.setAtmosphere(audio.atmosphere);syncDisplaySettings();persist();}));
   document.querySelectorAll('[data-display-setting]').forEach(n=>n.addEventListener('change',()=>{profile.settings[n.dataset.displaySetting]=n.value;view?.applySettings(profile.settings);syncDisplaySettings();persist();}));
   window.visualViewport?.addEventListener('resize',()=>view?.resize());
-  $('setup-form').addEventListener('submit',e=>{e.preventDefault();requestService();});
+  $('setup-form').addEventListener('submit',e=>{e.preventDefault();play();});
   $('setup-form').addEventListener('click',e=>{const b=e.target.closest('[data-select]');if(b)selectConfig(b.dataset.select,b.dataset.value);});
   $('choose-lesson').addEventListener('click',()=>lessonPicker?.open());
   $('setup-sound').addEventListener('click',toggleMusic);$('setup-speech').addEventListener('click',toggleSpeech);$('pause-music').addEventListener('click',toggleMusic);$('pause-speech').addEventListener('click',toggleSpeech);
   $('replay-story').addEventListener('click',()=>playTakeover(false));$('open-help').addEventListener('click',()=>openModal('help-modal'));$('close-help').addEventListener('click',()=>closeModal('help-modal'));
+  $('setup-student')?.addEventListener('click',()=>studentPicker?.open());$('close-student')?.addEventListener('click',()=>studentPicker?.close());
   $('setup-ulti').addEventListener('click',openUlti);$('result-ulti').addEventListener('click',openUlti);$('close-ulti').addEventListener('click',()=>closeModal('ulti-modal'));
   $('setup-design').addEventListener('click',()=>designEditor.open());$('result-design').addEventListener('click',()=>designEditor.open());$('setup-shop').addEventListener('click',openShop);$('result-shop').addEventListener('click',openShop);$('close-shop').addEventListener('click',()=>closeModal('shop-modal'));
   $('pause-button').addEventListener('click',pauseGame);$('resume-button').addEventListener('click',resumeGame);$('quit-button').addEventListener('click',showSetup);
-  $('back-to-setup').addEventListener('click',showSetup);$('play-again').addEventListener('click',requestService);
+  $('back-to-setup').addEventListener('click',showSetup);$('play-again').addEventListener('click',play);
   $('delivery-button').addEventListener('click',openDelivery);
   $('tea-button').addEventListener('click',()=>{if(wallet()<25||!game||game.boostUsed)return;if(!game.tables.some(t=>['waiting','ready'].includes(t.status)&&t.patience<t.maxPatience-5)){toast('Save your tea for guests who need a little patience.');return;}if(game.boost()){profile.wallets[walletKey(config)]-=25;persist();processEvents();updateHUD();}});
   document.addEventListener('visibilitychange',()=>{lastFrame=0;if(takeoverStory?.active)takeoverStory.syncAudio();if(document.hidden)pauseGame();else if(game?.paused)openModal('pause-modal');});window.addEventListener('focus',()=>{lastFrame=0;if(game?.paused)openModal('pause-modal');});window.addEventListener('pageshow',()=>{lastFrame=0;if(game?.paused)openModal('pause-modal');});window.addEventListener('blur',()=>{interactions?.cancelDrag();if(game?.state==='playing')pauseGame();});
@@ -297,7 +299,7 @@ function wireUI(){
   document.addEventListener('keydown',e=>{
     const modal=takeoverStory?.active?$('takeover-story'):([...document.querySelectorAll('.modal-backdrop')].reverse().find(el=>!el.hidden)||(!game?.paused&&game?.director?.offer?$('episode-offer'):null));
     if(e.key==='Tab'&&modal){const focus=[...modal.querySelectorAll('button:not(:disabled),select')];if(!focus.length)return;const first=focus[0],last=focus.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}return;}
-    if(takeoverStory?.active){if(e.key==='Escape'){e.preventDefault();takeoverStory.finish();}return;}if(e.key==='Escape'){if(!$('ulti-modal').hidden)closeModal('ulti-modal');else if(!$('design-modal').hidden)designEditor?.close();else if(!$('lesson-modal').hidden)lessonPicker?.close();else if(!$('shop-modal').hidden)closeModal('shop-modal');else if(!$('help-modal').hidden)closeModal('help-modal');else if(game?.paused)resumeGame();else pauseGame();return;}
+    if(takeoverStory?.active){if(e.key==='Escape'){e.preventDefault();takeoverStory.finish();}return;}if(e.key==='Escape'){if(studentPicker?.isOpen)studentPicker.close();else if(!$('ulti-modal').hidden)closeModal('ulti-modal');else if(!$('design-modal').hidden)designEditor?.close();else if(!$('lesson-modal').hidden)lessonPicker?.close();else if(!$('shop-modal').hidden)closeModal('shop-modal');else if(!$('help-modal').hidden)closeModal('help-modal');else if(game?.paused)resumeGame();else pauseGame();return;}
     if(modal||!game||game.paused)return;
     if(game.kitchen&&!game.active&&!e.target?.closest?.('select,input,textarea')){const directions={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]},dir=directions[e.key];if(dir){e.preventDefault();game.kitchen.nudge(...dir);processEvents();updateHUD();}else if(e.key==='e'||e.key===' '&&!e.target?.closest?.('button,a')){e.preventDefault();kitchenCommand('work');}return;}
     if(game.active)interactions?.key(e);
@@ -336,6 +338,9 @@ async function boot(){
   bank=getLanguageBank();config=normalizeConfig(profile.config,bank);
   designEditor=new DesignEditor({root:$('design-modal'),getConfig:()=>config,getDesign:()=>profile.designs[reputationKey(config)],getLevel:()=>cleanReputation(profile.reputations[reputationKey(config)]).level,onOpen:()=>openModal('design-modal'),onClose:()=>closeModal('design-modal'),onApply:d=>{if(game?.state==='playing')return;profile.designs[reputationKey(config)]=d;persist();view?.setRestaurant(sceneConfig());view?.revealVenue();renderSetup();toast('Design applied. Walking routes are clear.');}});
   lessonPicker=new LessonPicker({getBank:()=>bank,getConfig:()=>config,onSelect:(grade,unit)=>{config=normalizeConfig({...config,grade,unit},bank);renderSetup();persist();view?.setRestaurant(sceneConfig(),{reuse:true});audio.wake();audio.effect('tap');},onOpen:()=>{$('setup').inert=true;openModal('lesson-modal');},onClose:()=>{$('setup').inert=false;closeModal('lesson-modal');}});
+  if($('student-modal'))studentPicker=new StudentPicker({root:$('student-modal'),body:$('student-body'),league,getContext:()=>({grade:config.grade,team:config.team}),
+    onOpen:()=>{if(!$('setup').hidden)$('setup').inert=true;openModal('student-modal');},onClose:()=>{$('setup').inert=false;closeModal('student-modal');renderStudent();},
+    onChosen:s=>{renderStudent();syncLeague(true);refreshUlti();toast(`Welcome, ${s.name}! Your wins add Ulti to Grade ${s.grade} ${TEAM_NAMES[s.team]}.`);}});
   view=new RestaurantView($('world'),{onTap:tapTable,onFloor:(x,z)=>{if(game?.kitchen?.walkTo(x,z)){audio.wake();processEvents();updateHUD();}},onStationAction:action=>interactions?.act(action),onStationGesture:(phase,event,action)=>interactions?.worldPointer(phase,event,action),onStationResize:()=>interactions?.reframe(),settings:profile.settings,onFailure:message=>{$('graphics-warning').hidden=!message;$('graphics-warning').textContent=message;if(message&&game?.state==='playing')pauseGame();}});
   takeoverStory=new TakeoverStory($('takeover-story'),{getView:()=>view,onFinish:finishTakeover,audio,onSound:toggleMusic});
   kitchenHUD=new KitchenHUD($('kitchen-hud'),{command:kitchenCommand,tea:()=>$('tea-button').click()});

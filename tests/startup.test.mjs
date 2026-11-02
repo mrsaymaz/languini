@@ -37,6 +37,16 @@ const rendererBundle=rendererOutput.outputFiles[0].text;
 
 // The only network the game may use is the English League's Ulti endpoint; assets and lessons never load over the network.
 const leagueOnly=env=>env.metrics.requests.every(r=>r.url===LEAGUE_URL&&r.method==='POST');
+// Open café with the League on, on a new device: "Who are you?" asks first (closing it would return to setup);
+// here the student taps "Not on the list? Play without a name", so the shift opens as before.
+async function pressPlay(env){
+  env.nodes.get('setup-form').listeners.get('submit')({preventDefault(){}});
+  assert.equal(env.nodes.get('student-modal').hidden,false,'Who are you? asks before the first shift');assert.equal(env.nodes.get('takeover-story').hidden,true);
+  assert.match(env.nodes.get('student-body').innerHTML,/Not on the list\? Play without a name/);
+  env.nodes.get('student-modal').listeners.get('click')({target:{closest:()=>({dataset:{student:'skip'}})}});
+  for(let i=0;i<4;i++)await Promise.resolve();
+  assert.equal(env.nodes.get('student-modal').hidden,true);
+}
 function environment({storageBlocked=false,reduced=false,savedProfile=null,config}={}){
   const nodes=new Map(),events=new Map(),timers=new Map(),frames=new Map(),errors=[],metrics={fetches:0,frames:0,reloads:0,requests:[]};let serial=0;
   class Element {
@@ -69,7 +79,7 @@ test('the real opening scene renders with no service, changes arenas, starts and
       env.nodes.get('setup-form').listeners.get('click')({target:{closest:()=>({dataset:{select:'arena',value:arena}})}});
       env.nextFrame(16*(index+1));
     }
-    env.nodes.get('setup-form').listeners.get('submit')({preventDefault(){}});env.nextFrame(64);assert.equal(env.nodes.get('takeover-story').hidden,false);assert.equal(env.nodes.get('play').hidden,true);env.nodes.get('story-skip').listeners.get('click')();env.nextFrame(80);
+    await pressPlay(env);env.nextFrame(64);assert.equal(env.nodes.get('takeover-story').hidden,false);assert.equal(env.nodes.get('play').hidden,true);env.nodes.get('story-skip').listeners.get('click')();env.nextFrame(80);
     assert.equal(env.nodes.get('play').hidden,false);
     env.nodes.get('quit-button').listeners.get('click')();env.nextFrame(80);env.nextFrame(96);
     assert.equal(env.nodes.get('setup').hidden,false);assert.equal(env.nodes.get('play').hidden,true);
@@ -93,9 +103,9 @@ test('an animation-frame render failure after opening gives a retry instead of s
 
 test('the exact game entry can finish local startup with every network request blocked',async()=>{
   const practice=environment({config:{ultiApi:''}});vm.runInContext(bundle,practice.sandbox,{timeout:10000});await Promise.resolve();await Promise.resolve();
-  assert.equal(practice.metrics.fetches,0,'A practice copy makes no requests');assert.equal(practice.nodes.get('setup').hidden,false);practice.nextFrame(16);assert.equal(practice.metrics.fetches,0);
+  assert.equal(practice.metrics.fetches,0,'A practice copy makes no requests');assert.equal(practice.nodes.get('setup-student').hidden,true,'A practice copy has no Who are you? pill');assert.equal(practice.nodes.get('setup').hidden,false);practice.nextFrame(16);assert.equal(practice.metrics.fetches,0);
   const env=environment();vm.runInContext(bundle,env.sandbox,{timeout:10000});await Promise.resolve();await Promise.resolve();
-  assert.ok(leagueOnly(env),JSON.stringify(env.metrics.requests));assert.equal(env.nodes.get('loading').hidden,true);assert.equal(env.nodes.get('setup').hidden,false);assert.equal(env.metrics.frames,1);
+  assert.ok(leagueOnly(env),JSON.stringify(env.metrics.requests));assert.equal(env.nodes.get('loading').hidden,true);assert.equal(env.nodes.get('setup-student').hidden,false);assert.match(env.nodes.get('setup-student').innerHTML,/Who are you\?/);assert.equal(env.nodes.get('setup').hidden,false);assert.equal(env.metrics.frames,1);
   assert.equal((env.nodes.get('lesson-grade-options').innerHTML.match(/data-lesson-grade=/g)||[]).length,4);assert.match(env.nodes.get('lesson-unit-list').innerHTML,/School Life/);assert.equal(env.timers.size,0);
   // The test intentionally has no WebGL renderer: its separate graphics message is visible.
   assert.match(env.nodes.get('graphics-warning').textContent,/WebGL/);assert.ok(!env.errors.some(args=>args.some(v=>String(v).includes('ReferenceError'))));
@@ -134,14 +144,14 @@ test('actual setup blocks later arenas and cached selection until a saved Cafe w
   // Keep the startup/arena assertions below; this is not a device-speed test.
   const env=environment({reduced:true,savedProfile});vm.runInContext(rendererBundle,env.sandbox,{timeout:30000});await Promise.resolve();await Promise.resolve();
   for(const arena of ['bistro','banquet']){const button=env.nodes.get('arena-options').innerHTML.match(new RegExp(`<button[^>]*data-value="${arena}"[^>]*>`))[0];assert.equal(button.includes('disabled'),arena==='banquet'?won!=='diner':!won);}
-  env.nodes.get('setup-form').listeners.get('click')({target:{closest:()=>({dataset:{select:'arena',value:'bistro'}})}});env.nodes.get('setup-form').listeners.get('submit')({preventDefault(){}});env.nodes.get('story-skip').listeners.get('click')();env.nextFrame(16);assert.equal(env.nodes.get('play-arena').textContent,won?'Languini Diner':'Languini Cafe');assert.equal(env.errors.length,0);
+  env.nodes.get('setup-form').listeners.get('click')({target:{closest:()=>({dataset:{select:'arena',value:'bistro'}})}});await pressPlay(env);env.nodes.get('story-skip').listeners.get('click')();env.nextFrame(16);assert.equal(env.nodes.get('play-arena').textContent,won?'Languini Diner':'Languini Cafe');assert.equal(env.errors.length,0);
  }
 });
 
 
 test('tab return keeps Resume accessible and repeated hide/focus cycles preserve one render loop',async()=>{
  const env=environment({reduced:true});vm.runInContext(rendererBundle,env.sandbox,{timeout:10000});await Promise.resolve();await Promise.resolve();
- env.nodes.get('setup-form').listeners.get('submit')({preventDefault(){}});env.nodes.get('story-skip').listeners.get('click')();env.nextFrame(16);
+ await pressPlay(env);env.nodes.get('story-skip').listeners.get('click')();env.nextFrame(16);
  for(let i=0;i<3;i++){
   env.sandbox.document.hidden=true;env.events.get('document:visibilitychange')();assert.equal(env.nodes.get('pause-modal').hidden,false);assert.equal(env.sandbox.document.documentElement.dataset.paused,'true');
   env.nodes.get('resume-button').listeners.get('click')();assert.equal(env.sandbox.document.documentElement.dataset.paused,'true','Hidden page cannot resume timers');
