@@ -295,6 +295,8 @@ function wireUI(){
   $('delivery-button').addEventListener('click',openDelivery);
   $('tea-button').addEventListener('click',()=>{if(wallet()<25||!game||game.boostUsed)return;if(!game.tables.some(t=>['waiting','ready'].includes(t.status)&&t.patience<t.maxPatience-5)){toast('Save your tea for guests who need a little patience.');return;}if(game.boost()){profile.wallets[walletKey(config)]-=25;persist();processEvents();updateHUD();}});
   document.addEventListener('visibilitychange',()=>{lastFrame=0;if(takeoverStory?.active)takeoverStory.syncAudio();if(document.hidden)pauseGame();else if(game?.paused)openModal('pause-modal');});window.addEventListener('focus',()=>{lastFrame=0;if(game?.paused)openModal('pause-modal');});window.addEventListener('pageshow',()=>{lastFrame=0;if(game?.paused)openModal('pause-modal');});window.addEventListener('blur',()=>{interactions?.cancelDrag();if(game?.state==='playing')pauseGame();});
+  // Fair play: no first-try credit for a task looked up elsewhere, and a translated page pauses service.
+  globalThis.FairPlay?.install({game:'Languini',inPlay:()=>!!(game&&game.state==='playing'&&game.active&&!game.active.completed),pause:()=>pauseGame()});
   document.addEventListener('pointerdown',()=>audio.wake(),{passive:true});
   document.addEventListener('keydown',e=>{
     const modal=takeoverStory?.active?$('takeover-story'):([...document.querySelectorAll('.modal-backdrop')].reverse().find(el=>!el.hidden)||(!game?.paused&&game?.director?.offer?$('episode-offer'):null));

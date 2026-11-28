@@ -1,6 +1,6 @@
 # Languini · by Mr. Saymaz
 
-**Version 0.59.1** · A lightweight stylised 3D restaurant game with eight stations for Grades 5–8.
+**Version 0.59.2** · A lightweight stylised 3D restaurant game with eight stations for Grades 5–8.
 
 ## Open the game
 

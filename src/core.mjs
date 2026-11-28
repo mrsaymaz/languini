@@ -255,6 +255,9 @@ export class BistroGame {
     if(a.task.requested&&!a.listeningConfirmed)return {accepted:false};
     if(a.purpose==='delivery'&&!a.labelPlaced)return {accepted:false};
     if(value!==a.task.answer)return this.recordMistake();
+    // Fair play (fair-play.js): a task that was on screen while the player left the game, or while the page was
+    // translated, is treated like a hinted one: still served, but not first try (no first-try bonus or credit).
+    if(!a.hinted&&globalThis.FairPlay?.taint(a.task?.id??a.tableId))a.hinted=true;
     if(a.attempts===0){this.total++;if(!a.hinted)this.firstCorrect++;}a.attempts++;
     a.freshnessResult=settleFreshness(a,this.config.difficulty);if(a.freshnessResult.timed){this.freshnessTotals[a.freshnessResult.grade]++;if(a.purpose==='order'){const table=this.tables[a.tableId];table.freshnessCount=(table.freshnessCount||0)+1;table.freshnessScore=(table.freshnessScore||0)+({great:1,good:.5,late:0}[a.freshnessResult.grade]);}}
     if(a.purpose==='order')recordOrderReview(this.tables[a.tableId],a,settingForTask(a.task));
