@@ -1,3 +1,7 @@
+## v0.59.1 · Older phones
+
+**iPhones on iOS 15.0–15.3 and Android phones with Chrome 85–91 can play.** A few lines at the top of the page add the newer JavaScript functions the game uses (`.at()`, `findLast()`, `Object.hasOwn()`) when the browser lacks them; newer browsers skip it. Nothing else changes.
+
 ## v0.59.0 · Who are you? (and a move to Vercel)
 
 **Each Ulti win says who earned it.** With the English League on, the first time a student presses Open café on a device, after choosing their team and lesson, a short "Who are you?" dialog asks them to tap their class and then their name from the League's class list (League v11.7.0). The list stays short: only the classes of the chosen grade and, in a class, only the names of the chosen team; a grade with one class (6-C, 7-A, 8-B) goes straight to the names. Names are big buttons in Turkish alphabetical order with a team-colour mark, two columns on phones. A card then asks "Are you Zeynep?" and says "Your wins add Ulti to Grade 5 Slytherin." "Not here? Show everyone" lists every grade and team; "Not on the list? Play without a name" plays as before and does not ask again. Closing the dialog goes back to the menu.
