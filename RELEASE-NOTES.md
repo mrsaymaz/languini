@@ -1,3 +1,7 @@
+## v0.59.3 · One Ulti rule
+
+**A won shift sends Ulti with 55% first-try accuracy on Relaxed (was 60%) or 65% on Challenge (was 75%).** The same rule now applies in all of Mr. Saymaz's games. The setup's League help and the result card say the new numbers.
+
 ## v0.59.2 · Fair play
 
 **Answers can't be looked up in a translator.** Text can no longer be selected, copied or opened in a long-press or right-click menu (Copy / Look Up / Translate), on the menu as well as in service; text boxes still work. If a translator changes the page anyway (Google or Microsoft traces, a new page language, or rewritten text), a lock screen in English and Turkish covers the café and pauses service until the original English is back. A task that was on screen while the student left the game for 2 s or more (another app, such as a translator), or while the page was translated, is treated like a hinted one: still served, but not first try, so it earns no first-try bonus or credit. The game says so when the student comes back.

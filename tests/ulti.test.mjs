@@ -23,9 +23,9 @@ test('shift context maps to the League start request; demos and invalid context 
   for(const bad of [{eligible:false},{grade:4},{grade:'5'},{team:'unknown'},{arena:'roof'},{difficulty:'easy'}])assert.equal(startRequest(shift(bad)),null,JSON.stringify(bad));
 });
 test('only won shifts with enough first-try accuracy are claimed',()=>{
-  assert.deepEqual(ULTI_ACCURACY,{relaxed:60,challenge:75});
-  assert.equal(ultiClaim(win(60)).claim,true);assert.deepEqual(ultiClaim(win(59)),{claim:false,reason:'accuracy',accuracy:59,needed:60});
-  assert.equal(ultiClaim(win(75,{difficulty:'challenge'})).claim,true);assert.equal(ultiClaim(win(74,{difficulty:'challenge'})).reason,'accuracy');
+  assert.deepEqual(ULTI_ACCURACY,{relaxed:55,challenge:65});
+  assert.equal(ultiClaim(win(55)).claim,true);assert.deepEqual(ultiClaim(win(54)),{claim:false,reason:'accuracy',accuracy:54,needed:55});
+  assert.equal(ultiClaim(win(65,{difficulty:'challenge'})).claim,true);assert.equal(ultiClaim(win(64,{difficulty:'challenge'})).reason,'accuracy');
   assert.equal(ultiClaim({...win(100),won:false}).reason,'not-won');assert.equal(ultiClaim(win(100),{preview:true}).reason,'practice');assert.equal(ultiClaim(win(100,{eligible:false})).reason,'practice');
 });
 test('a won shift asks for a ticket, then claims it once without ever sending points',async()=>{

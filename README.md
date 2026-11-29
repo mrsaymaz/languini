@@ -1,6 +1,6 @@
 # Languini · by Mr. Saymaz
 
-**Version 0.59.2** · A lightweight stylised 3D restaurant game with eight stations for Grades 5–8.
+**Version 0.59.3** · A lightweight stylised 3D restaurant game with eight stations for Grades 5–8.
 
 ## Open the game
 
@@ -36,7 +36,7 @@ Restaurant camera: 90–125% zoom using mouse wheel, −/+ or phone pinch. Drag 
 
 Desktop service views now fill more of the screen: about 34% larger at 1366×768 and 20–55% larger across the tested desktop sizes. The room keeps its viewing angle and central framing, with all stations and tables visible. Phone/short-window, opening-screen and language-task views retain their existing framing.
 
-Ulti points (English League): a won shift with at least 60% first-try accuracy on Relaxed or 75% on Challenge adds Ulti to the student's grade/team pool in the English League, the same Battle Arena pools that Tower Swarm, Wordramp and Growbloom feed. The League decides the points and limits; the game asks for a ticket when a shift opens and claims it after the win, keeping offline wins until they can be sent. The setup Ulti button and dialog show the four team pools for the grade. `config.js` holds the League address; set `ultiApi: ''` for a practice copy that makes no network requests. See ULTI-POINTS.md, including the line to add to the League's Apps Script.
+Ulti points (English League): a won shift with at least 55% first-try accuracy on Relaxed or 65% on Challenge (the same rule in all of Mr. Saymaz's games) adds Ulti to the student's grade/team pool in the English League, the same Battle Arena pools that Tower Swarm, Wordramp and Growbloom feed. The League decides the points and limits; the game asks for a ticket when a shift opens and claims it after the win, keeping offline wins until they can be sent. The setup Ulti button and dialog show the four team pools for the grade. `config.js` holds the League address; set `ultiApi: ''` for a practice copy that makes no network requests. See ULTI-POINTS.md, including the line to add to the League's Apps Script.
 
 Menu rounds now change in place without fading to a background cover or restarting the camera. The native tablet has a plain backing, and listening completion no longer repaints a second menu under the task. Matching, listening, hints, wrong-answer recovery, rotation and pause are checked alongside the full language-bank audit.
 

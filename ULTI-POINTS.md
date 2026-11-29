@@ -17,7 +17,7 @@ stars, reputation, purchases and unlocks are unchanged and stay in the browser.
   cannot redirect the claim.
 - Only a **won** shift is claimed (every guest served, fewer than three lost),
   and only with enough English answered right first time without a hint:
-  **Relaxed: at least 60%. Challenge: at least 75%.**
+  **Relaxed: at least 55%. Challenge: at least 65%.** (The same rule in all of Mr. Saymaz's games.)
 - Lost or abandoned shifts, Design/phone-preview demonstrations and wins below
   the accuracy rule are never claimed. A win below the rule says why on the
   result screen.

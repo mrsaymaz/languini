@@ -8,7 +8,8 @@ export const LEAGUE_TEAMS=Object.freeze(['gryffindor','hufflepuff','slytherin','
 // League arena index for each restaurant: Cafe, Diner, Bistro.
 export const LEAGUE_ARENAS=Object.freeze({courtyard:0,bistro:1,banquet:2});
 // First-try accuracy a won shift needs before it is claimed.
-export const ULTI_ACCURACY=Object.freeze({relaxed:60,challenge:75});
+// The same rule in all of Mr. Saymaz's games: 55% first-try accuracy on Relaxed, 65% on Challenge.
+export const ULTI_ACCURACY=Object.freeze({relaxed:55,challenge:65});
 // Only used to draw pools before the League has ever answered.
 export const LEAGUE_FALLBACK=Object.freeze({capacity:100,maxStrength:2,hours:72});
 const STORE='languini-league.v1',TICKET_MS=48*3600000,OUTBOX_MS=47*3600000;
